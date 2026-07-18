@@ -1,29 +1,31 @@
 # Data Pipeline Project
 
-This project builds a simple real-time data pipeline that ingests user event data, processes it with Spark Streaming, stores it in PostgreSQL, and allows querying through Trino. Airflow is used to schedule and orchestrate the workflow.
+This project implements a fully dockerized, real-time clickstream data pipeline that ingests generated user events, processes them via Spark Streaming, stores them in PostgreSQL, and exposes them to Trino for federated SQL querying. Apache Airflow acts as the central coordinator, orchestrating periodic ingestion jobs.
 
-## Architecture
+> [!IMPORTANT]
+> **Architecture Portfolio**: For an in-depth component analysis, schema specifications, data flow diagrams, and production scalability roadmaps, please refer to the detailed [ARCHITECTURE.md](file:///C:/Users/hariv/.gemini/antigravity/scratch/data-pipeline/ARCHITECTURE.md) design document.
+
+## Architecture Overview
 
 ```text
                  Python Producer
                         │
                         ▼
-                  Kafka Topic
-                 (user_events)
+                   Kafka Topic (user_events)
                         │
                         ▼
-              Spark Structured Streaming
+               Spark Structured Streaming
                         │
-          Parse JSON + Transform Data
-                        │
-                        ▼
-               PostgreSQL Database
+          (Parse JSON + Transform Data)
                         │
                         ▼
-                    Trino Query
+               PostgreSQL Database (analytics)
+                        │
+                        ▼
+                   Trino Query Engine
                         ▲
-                        │
-                 Airflow Scheduler
+                        │ (BashOperator)
+                Airflow Scheduler
 ```
 
 ## How the Pipeline Works

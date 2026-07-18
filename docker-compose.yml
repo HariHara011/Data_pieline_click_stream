@@ -1,0 +1,91 @@
+version: '3.8'
+services:
+  # 1. PostgreSQL Database: Stores transformed data (analytics) & Airflow metadata (airflow)
+  postgres:
+    image: postgres:15-alpine
+    container_name: pipeline_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - POSTGRES_DB=analytics
+    # Restrict memory/buffer allocations for PostgreSQL to save system RAM
+    command: postgres -c max_connections=50 -c shared_buffers=16MB -c work_mem=2MB -c maintenance_work_mem=8MB
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d analytics"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  # 2. Apache Kafka (KRaft Mode): Single-broker cluster without Zookeeper
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: pipeline_kafka
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093,PLAINTEXT_HOST://0.0.0.0:29092'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
+      # Unique base64 cluster ID for Kraft initialization
+      CLUSTER_ID: '4L62xkiaTFa600Ji5ADgWA'
+      # Capping JVM heap to save RAM
+      KAFKA_HEAP_OPTS: '-Xmx256M -Xms256M'
+    restart: unless-stopped
+  # 3. Trino (Presto) Query Engine: Query Kafka topics directly via SQL
+  trino:
+    image: trinodb/trino:418
+    container_name: pipeline_trino
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino/etc/catalog/kafka.properties:/etc/trino/catalog/kafka.properties:ro
+      - ./trino/etc/catalog/postgresql.properties:/etc/trino/catalog/postgresql.properties:ro
+      - ./trino/etc/kafka:/etc/trino/kafka:ro
+      - ./trino/etc/jvm.config:/etc/trino/jvm.config:ro
+    depends_on:
+      - kafka
+      - postgres
+    restart: unless-stopped
+  # 4. Apache Airflow Standalone: Orchestrates local Spark jobs
+  airflow:
+    build: ./airflow
+    container_name: pipeline_airflow
+    command: airflow standalone
+    ports:
+      - "8088:8080" # Exposed on 8088 to avoid port collision with Trino
+    environment:
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://postgres:postgres_password@postgres:5432/airflow
+      - AIRFLOW__WEBSERVER__DEFAULT_USER_USERNAME=admin
+      - AIRFLOW__WEBSERVER__DEFAULT_USER_PASSWORD=admin
+      # Global variables passed to Spark tasks
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - POSTGRES_CONN_STR=postgresql://postgres:postgres_password@postgres:5432/analytics
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./spark:/opt/spark_jobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    restart: unless-stopped
+volumes:
+  postgres_data:

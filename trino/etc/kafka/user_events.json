@@ -1,0 +1,45 @@
+{
+  "tableName": "user_events",
+  "schemaName": "default",
+  "topicName": "user_events",
+  "key": {
+    "dataFormat": "raw",
+    "fields": [
+      {
+        "name": "kafka_key",
+        "type": "VARCHAR",
+        "dataFormat": "BYTE"
+      }
+    ]
+  },
+  "message": {
+    "dataFormat": "json",
+    "fields": [
+      {
+        "name": "user_id",
+        "type": "VARCHAR",
+        "mapping": "user_id"
+      },
+      {
+        "name": "event_type",
+        "type": "VARCHAR",
+        "mapping": "event_type"
+      },
+      {
+        "name": "page",
+        "type": "VARCHAR",
+        "mapping": "page"
+      },
+      {
+        "name": "event_time",
+        "type": "VARCHAR",
+        "mapping": "timestamp"
+      },
+      {
+        "name": "ip_address",
+        "type": "VARCHAR",
+        "mapping": "ip_address"
+      }
+    ]
+  }
+}
