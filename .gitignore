@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+
+# Secrets and local config
+*secret*
+*token*
+*credential*
+*apikey*
+*api_key*
+*key*
+**/secrets/
+**/credentials/
+**/local*.json
+**/*.local
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Spark / local runtime artifacts
+spark-warehouse/
+metastore_db/
+/tmp/
