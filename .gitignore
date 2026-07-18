@@ -48,3 +48,7 @@ Thumbs.db
 spark-warehouse/
 metastore_db/
 /tmp/
+
+# Local deployment configurations
+docker-compose.yml
+
