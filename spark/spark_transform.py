@@ -5,9 +5,9 @@ from pyspark.sql.types import StructType, StructField, StringType
 
 # Configuration
 KAFKA_BROKERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
-POSTGRES_URL = "jdbc:postgresql://postgres:5432/analytics"
-POSTGRES_USER = "postgres"
-POSTGRES_PASSWORD = "postgres_password"
+POSTGRES_USER = os.getenv("POSTGRES_USER")
+POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD")
+POSTGRES_URL = os.getenv("POSTGRES_URL")
 CHECKPOINT_DIR = "/tmp/spark_checkpoints_events"
 
 # Spark Schema for JSON clickstream data
